@@ -40,8 +40,7 @@ class MainActivity : ComponentActivity() {
         localController = LocalAudioController(this)
         spotifyClient = SpotifyConnectClient(this)
 
-        // Optional: set your Spotify Client ID once here before building the APK:
-        // spotifyClient.clientId = "YOUR_SPOTIFY_CLIENT_ID"
+        spotifyClient.clientId = "bd71464afb394d96973a1150e46d3e9d"
 
         handleOAuthIntent(intent)
         refreshLocalAudioWithPermission()
