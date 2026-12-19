@@ -37,7 +37,7 @@ fun WristifyWatchApp(
     localTracks: List<LocalTrack>,
     onRefreshLocalTracks: () -> Unit,
     spotifyStatus: String,
-    onSpotifyStatusChange: (String) -> Unit
+    onSpotifyLogin: (String) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -257,7 +257,7 @@ fun WristifyWatchApp(
                                 Chip(
                                     onClick = {
                                         if (spotifyClientId.isNotBlank()) {
-                                            spotifyClient.launchLogin(spotifyClientId, onSpotifyStatusChange)
+                                            onSpotifyLogin(spotifyClientId)
                                         } else {
                                             val input = EditText(context).apply {
                                                 hint = "Spotify Client ID"
@@ -274,7 +274,7 @@ fun WristifyWatchApp(
                                                     if (id.isNotEmpty()) {
                                                         spotifyClient.clientId = id
                                                         spotifyClientId = id
-                                                        spotifyClient.launchLogin(id, onSpotifyStatusChange)
+                                                        onSpotifyLogin(id)
                                                     }
                                                 }
                                                 .show()

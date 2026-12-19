@@ -26,6 +26,16 @@ class MainActivity : ComponentActivity() {
     private var localTracksState = mutableStateOf<List<LocalTrack>>(emptyList())
     private var spotifyStatusState = mutableStateOf("Ready")
 
+    private val spotifyLoginLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        spotifyStatusState.value = if (result.resultCode == RESULT_OK) {
+            "Connected"
+        } else {
+            result.data?.getStringExtra(SpotifyLoginActivity.EXTRA_ERROR) ?: "Sign-in cancelled"
+        }
+    }
+
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -53,7 +63,13 @@ class MainActivity : ComponentActivity() {
                     localTracks = localTracksState.value,
                     onRefreshLocalTracks = { refreshLocalAudioWithPermission() },
                     spotifyStatus = spotifyStatusState.value,
-                    onSpotifyStatusChange = { spotifyStatusState.value = it }
+                    onSpotifyLogin = { clientId ->
+                        spotifyStatusState.value = "Opening Spotify sign-in..."
+                        spotifyLoginLauncher.launch(
+                            Intent(this, SpotifyLoginActivity::class.java)
+                                .putExtra(SpotifyLoginActivity.EXTRA_CLIENT_ID, clientId)
+                        )
+                    }
                 )
             }
         }

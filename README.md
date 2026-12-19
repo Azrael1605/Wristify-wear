@@ -2,7 +2,7 @@
 
 A real native Wear OS smartwatch app:
 - **Watch Audio (100% phone-free):** Scans and plays MP3/WAV/M4A files stored on the watch using **Media3 ExoPlayer**.
-- **Spotify Connect Remote (Premium):** OAuth 2.0 PKCE login using the watch's web browser (`wristify://callback`), browse playlists, Play/Pause/Next/Prev, and volume control on active Spotify devices via the Spotify Web API.
+- **Spotify Connect Remote (Premium):** OAuth 2.0 PKCE login in an in-app sign-in page (`wristify://callback`), browse playlists, Play/Pause/Next/Prev, and volume control on active Spotify devices via the Spotify Web API.
 - **Circular Wear OS UI:** Built with **Jetpack Compose for Wear OS** (`ScalingLazyColumn`, circular progress ring, `TimeText`).
 
 ## Build a Real `.apk` With NO PC (GitHub Actions)

@@ -1,7 +1,6 @@
 package com.wristify.wear.spotify
 
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.util.Base64
 import com.wristify.wear.model.SpotifyPlaylist
@@ -56,7 +55,7 @@ class SpotifyConnectClient(private val context: Context) {
     val isConnected: Boolean
         get() = accessToken.isNotBlank()
 
-    fun launchLogin(newClientId: String, onStatus: (String) -> Unit) {
+    fun createAuthorizationUri(newClientId: String): Uri {
         clientId = newClientId
         val verifier = generateVerifier()
         codeVerifier = verifier
@@ -64,7 +63,7 @@ class SpotifyConnectClient(private val context: Context) {
         authState = state
         val challenge = sha256Base64Url(verifier)
 
-        val uri = Uri.parse("https://accounts.spotify.com/authorize").buildUpon()
+        return Uri.parse("https://accounts.spotify.com/authorize").buildUpon()
             .appendQueryParameter("response_type", "code")
             .appendQueryParameter("client_id", clientId)
             .appendQueryParameter("scope", SCOPES)
@@ -73,16 +72,6 @@ class SpotifyConnectClient(private val context: Context) {
             .appendQueryParameter("code_challenge_method", "S256")
             .appendQueryParameter("code_challenge", challenge)
             .build()
-
-        try {
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW, uri)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-            onStatus("Opening Spotify sign-in")
-        } catch (_: android.content.ActivityNotFoundException) {
-            onStatus("No web browser is available on this watch")
-        }
     }
 
     suspend fun handleAuthCode(code: String, returnedState: String): Boolean = withContext(Dispatchers.IO) {

@@ -44,5 +44,10 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".SpotifyLoginActivity"
+            android:exported="false"
+            android:theme="@style/Theme.WristifyWear" />
+
     </application>
 </manifest>
