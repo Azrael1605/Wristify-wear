@@ -9,7 +9,7 @@ A real native standalone Wear OS smartwatch app (no web browser required):
 
 1. Create a free repository on [github.com](https://github.com) from your phone.
 2. Upload the contents of this zip (make sure `.github/workflows/build-apk.yml` is included).
-3. *(Optional for Spotify Connect)* In `app/src/main/java/com/wristify/wear/MainActivity.kt`, paste your Spotify **Client ID** and add `wristify://callback` under **Redirect URIs** in your Spotify Developer Dashboard.
+3. *(Optional for Spotify Connect)* Create an app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), add `wristify://callback` under **Redirect URIs**, then on the watch open **Spotify Connect** and enter the app's **Client ID** when prompted. A Client ID is public; never enter or share a Client Secret.
 4. Open the **Actions** tab in your GitHub repo → **Build Wear OS APK** → when it finishes (~3 min), download **`Wristify-WearOS-debug-apk`** (`app-debug.apk`).
 5. Sideload `app-debug.apk` straight to your Wear OS watch using **Wear Installer 2** or **Bugjaeger** on your Android phone.
 

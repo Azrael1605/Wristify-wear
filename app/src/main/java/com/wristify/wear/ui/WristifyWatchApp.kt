@@ -1,5 +1,8 @@
 package com.wristify.wear.ui
 
+import android.app.AlertDialog
+import android.text.InputType
+import android.widget.EditText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -16,6 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -34,6 +38,7 @@ fun WristifyWatchApp(
     onRefreshLocalTracks: () -> Unit,
     spotifyStatus: String
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var screen by remember { mutableStateOf(WatchScreen.NOW_PLAYING) }
     var source by remember { mutableStateOf(AudioSource.LOCAL_WATCH) }
@@ -43,6 +48,7 @@ fun WristifyWatchApp(
     var volumePct by remember { mutableStateOf(70) }
     var playlists by remember { mutableStateOf<List<SpotifyPlaylist>>(emptyList()) }
     var activeSpotifyTitle by remember { mutableStateOf("Spotify Connect") }
+    var spotifyClientId by remember { mutableStateOf(spotifyClient.clientId) }
 
     val currentLocal = localTracks.getOrNull(currentIndex)
 
@@ -249,11 +255,31 @@ fun WristifyWatchApp(
                             item {
                                 Chip(
                                     onClick = {
-                                        if (spotifyClient.clientId.isNotBlank()) {
-                                            spotifyClient.launchLogin(spotifyClient.clientId)
+                                        if (spotifyClientId.isNotBlank()) {
+                                            spotifyClient.launchLogin(spotifyClientId)
+                                        } else {
+                                            val input = EditText(context).apply {
+                                                hint = "Spotify Client ID"
+                                                inputType = InputType.TYPE_CLASS_TEXT
+                                                singleLine = true
+                                            }
+                                            AlertDialog.Builder(context)
+                                                .setTitle("Set Spotify Client ID")
+                                                .setMessage("Get the Client ID from your Spotify Developer app.")
+                                                .setView(input)
+                                                .setNegativeButton("Cancel", null)
+                                                .setPositiveButton("Save and sign in") { _, _ ->
+                                                    val id = input.text.toString().trim()
+                                                    if (id.isNotEmpty()) {
+                                                        spotifyClient.clientId = id
+                                                        spotifyClientId = id
+                                                        spotifyClient.launchLogin(id)
+                                                    }
+                                                }
+                                                .show()
                                         }
                                     },
-                                    label = { Text(if (spotifyClient.clientId.isBlank()) "Set Client ID" else "Sign in Spotify", maxLines = 1) },
+                                    label = { Text(if (spotifyClientId.isBlank()) "Set Client ID" else "Sign in Spotify", maxLines = 1) },
                                     secondaryLabel = { Text("Uses wristify://callback", maxLines = 1) },
                                     colors = ChipDefaults.primaryChipColors(),
                                     modifier = Modifier.fillMaxWidth()
