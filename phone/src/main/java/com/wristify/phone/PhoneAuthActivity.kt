@@ -7,7 +7,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
-import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.Wearable
 import org.json.JSONObject
 
@@ -63,11 +62,11 @@ class PhoneAuthActivity : ComponentActivity() {
             .toString()
             .toByteArray(Charsets.UTF_8)
 
-        Wearable.getCapabilityClient(this)
-            .getCapability(WATCH_CAPABILITY, CapabilityClient.FILTER_REACHABLE)
-            .addOnSuccessListener { capability ->
-                val watch = capability.nodes.firstOrNull { it.isNearby }
-                    ?: capability.nodes.firstOrNull()
+        Wearable.getNodeClient(this)
+            .connectedNodes
+            .addOnSuccessListener { nodes ->
+                val watch = nodes.firstOrNull { it.isNearby }
+                    ?: nodes.firstOrNull()
                 if (watch == null) {
                     Toast.makeText(this, "Wristify watch app isn't connected.", Toast.LENGTH_LONG).show()
                     return@addOnSuccessListener
@@ -89,7 +88,6 @@ class PhoneAuthActivity : ComponentActivity() {
     }
 
     private companion object {
-        const val WATCH_CAPABILITY = "wristify_watch_auth"
         const val AUTH_PATH = "/wristify/spotify/auth"
     }
 }

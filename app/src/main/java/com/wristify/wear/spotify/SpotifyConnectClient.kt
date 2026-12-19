@@ -25,9 +25,7 @@ class SpotifyConnectClient(private val context: Context) {
     companion object {
         const val REDIRECT_URI = "wristify://callback"
         private const val PREFS = "wristify_spotify_prefs"
-        const val PHONE_CAPABILITY = "wristify_phone_auth"
         const val LOGIN_PATH = "/wristify/spotify/login"
-        const val AUTH_PATH = "/wristify/spotify/auth"
         private const val SCOPES =
             "user-read-playback-state user-modify-playback-state playlist-read-private user-library-read"
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
@@ -77,13 +75,13 @@ class SpotifyConnectClient(private val context: Context) {
             .appendQueryParameter("code_challenge", challenge)
             .build()
 
-        Wearable.getCapabilityClient(context)
-            .getCapability(PHONE_CAPABILITY, com.google.android.gms.wearable.CapabilityClient.FILTER_REACHABLE)
-            .addOnSuccessListener { capability ->
-                val phone = capability.nodes.firstOrNull { it.isNearby }
-                    ?: capability.nodes.firstOrNull()
+        Wearable.getNodeClient(context)
+            .connectedNodes
+            .addOnSuccessListener { nodes ->
+                val phone = nodes.firstOrNull { it.isNearby }
+                    ?: nodes.firstOrNull()
                 if (phone == null) {
-                    onStatus("Install Wristify Companion on your connected phone")
+                    onStatus("No connected phone found; check the watch connection")
                     return@addOnSuccessListener
                 }
                 Wearable.getMessageClient(context)
