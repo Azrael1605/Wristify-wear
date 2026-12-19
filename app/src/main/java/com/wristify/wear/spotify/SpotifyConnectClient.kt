@@ -1,10 +1,10 @@
 package com.wristify.wear.spotify
 
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.util.Base64
 import com.wristify.wear.model.SpotifyPlaylist
+import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.FormBody
@@ -25,6 +25,9 @@ class SpotifyConnectClient(private val context: Context) {
     companion object {
         const val REDIRECT_URI = "wristify://callback"
         private const val PREFS = "wristify_spotify_prefs"
+        const val PHONE_CAPABILITY = "wristify_phone_auth"
+        const val LOGIN_PATH = "/wristify/spotify/login"
+        const val AUTH_PATH = "/wristify/spotify/auth"
         private const val SCOPES =
             "user-read-playback-state user-modify-playback-state playlist-read-private user-library-read"
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
@@ -49,13 +52,19 @@ class SpotifyConnectClient(private val context: Context) {
         get() = prefs.getString("code_verifier", "") ?: ""
         set(value) = prefs.edit().putString("code_verifier", value).apply()
 
+    private var authState: String
+        get() = prefs.getString("auth_state", "") ?: ""
+        set(value) = prefs.edit().putString("auth_state", value).apply()
+
     val isConnected: Boolean
         get() = accessToken.isNotBlank()
 
-    fun launchLogin(newClientId: String) {
+    fun requestPhoneLogin(newClientId: String, onStatus: (String) -> Unit) {
         clientId = newClientId
         val verifier = generateVerifier()
         codeVerifier = verifier
+        val state = generateVerifier()
+        authState = state
         val challenge = sha256Base64Url(verifier)
 
         val uri = Uri.parse("https://accounts.spotify.com/authorize").buildUpon()
@@ -63,16 +72,32 @@ class SpotifyConnectClient(private val context: Context) {
             .appendQueryParameter("client_id", clientId)
             .appendQueryParameter("scope", SCOPES)
             .appendQueryParameter("redirect_uri", REDIRECT_URI)
+            .appendQueryParameter("state", state)
             .appendQueryParameter("code_challenge_method", "S256")
             .appendQueryParameter("code_challenge", challenge)
             .build()
 
-        val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
+        Wearable.getCapabilityClient(context)
+            .getCapability(PHONE_CAPABILITY, com.google.android.gms.wearable.CapabilityClient.FILTER_REACHABLE)
+            .addOnSuccessListener { capability ->
+                val phone = capability.nodes.firstOrNull { it.isNearby }
+                    ?: capability.nodes.firstOrNull()
+                if (phone == null) {
+                    onStatus("Install Wristify Companion on your connected phone")
+                    return@addOnSuccessListener
+                }
+                Wearable.getMessageClient(context)
+                    .sendMessage(phone.id, LOGIN_PATH, uri.toString().toByteArray(Charsets.UTF_8))
+                    .addOnSuccessListener { onStatus("Continue Spotify sign-in on your phone") }
+                    .addOnFailureListener { onStatus("Couldn't contact your phone; check its connection") }
+            }
+            .addOnFailureListener { onStatus("Couldn't find Wristify Companion on your phone") }
     }
 
-    suspend fun handleAuthCode(code: String): Boolean = withContext(Dispatchers.IO) {
-        if (clientId.isBlank() || codeVerifier.isBlank()) return@withContext false
+    suspend fun handleAuthCode(code: String, returnedState: String): Boolean = withContext(Dispatchers.IO) {
+        if (clientId.isBlank() || codeVerifier.isBlank() ||
+            authState.isBlank() || returnedState != authState
+        ) return@withContext false
         val body = FormBody.Builder()
             .add("client_id", clientId)
             .add("grant_type", "authorization_code")
@@ -86,7 +111,7 @@ class SpotifyConnectClient(private val context: Context) {
             .post(body)
             .build()
 
-        runCatching {
+        val success = runCatching {
             client.newCall(req).execute().use { res ->
                 if (!res.isSuccessful) return@use false
                 val json = JSONObject(res.body?.string().orEmpty())
@@ -96,6 +121,9 @@ class SpotifyConnectClient(private val context: Context) {
                 accessToken.isNotBlank()
             }
         }.getOrDefault(false)
+        codeVerifier = ""
+        authState = ""
+        success
     }
 
     suspend fun getPlaylists(): List<SpotifyPlaylist> = withContext(Dispatchers.IO) {
@@ -159,7 +187,12 @@ class SpotifyConnectClient(private val context: Context) {
         sendPlaybackCommand("/volume?volume_percent=${pct.coerceIn(0, 100)}", "PUT")
 
     fun disconnect() {
-        prefs.edit().remove("access_token").remove("refresh_token").remove("code_verifier").apply()
+        prefs.edit()
+            .remove("access_token")
+            .remove("refresh_token")
+            .remove("code_verifier")
+            .remove("auth_state")
+            .apply()
     }
 
     private fun generateVerifier(): String {

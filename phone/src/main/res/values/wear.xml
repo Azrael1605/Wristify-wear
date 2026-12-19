@@ -1,0 +1,5 @@
+<resources>
+    <string-array name="android_wear_capabilities">
+        <item>wristify_phone_auth</item>
+    </string-array>
+</resources>

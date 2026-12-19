@@ -52,7 +52,8 @@ class MainActivity : ComponentActivity() {
                     spotifyClient = spotifyClient,
                     localTracks = localTracksState.value,
                     onRefreshLocalTracks = { refreshLocalAudioWithPermission() },
-                    spotifyStatus = spotifyStatusState.value
+                    spotifyStatus = spotifyStatusState.value,
+                    onSpotifyStatusChange = { spotifyStatusState.value = it }
                 )
             }
         }
@@ -66,10 +67,16 @@ class MainActivity : ComponentActivity() {
     private fun handleOAuthIntent(intent: Intent?) {
         val data = intent?.data ?: return
         if (data.scheme == "wristify" && data.host == "callback") {
+            val error = data.getQueryParameter("error")
+            if (!error.isNullOrBlank()) {
+                spotifyStatusState.value = "Spotify sign-in cancelled or failed"
+                return
+            }
             val code = data.getQueryParameter("code") ?: return
+            val state = data.getQueryParameter("state").orEmpty()
             spotifyStatusState.value = "Signing in..."
             lifecycleScope.launch {
-                val ok = spotifyClient.handleAuthCode(code)
+                val ok = spotifyClient.handleAuthCode(code, state)
                 spotifyStatusState.value = if (ok) "Connected" else "Auth failed"
             }
         }

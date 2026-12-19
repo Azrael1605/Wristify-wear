@@ -36,7 +36,8 @@ fun WristifyWatchApp(
     spotifyClient: SpotifyConnectClient,
     localTracks: List<LocalTrack>,
     onRefreshLocalTracks: () -> Unit,
-    spotifyStatus: String
+    spotifyStatus: String,
+    onSpotifyStatusChange: (String) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -256,7 +257,7 @@ fun WristifyWatchApp(
                                 Chip(
                                     onClick = {
                                         if (spotifyClientId.isNotBlank()) {
-                                            spotifyClient.launchLogin(spotifyClientId)
+                                            spotifyClient.requestPhoneLogin(spotifyClientId, onSpotifyStatusChange)
                                         } else {
                                             val input = EditText(context).apply {
                                                 hint = "Spotify Client ID"
@@ -273,7 +274,7 @@ fun WristifyWatchApp(
                                                     if (id.isNotEmpty()) {
                                                         spotifyClient.clientId = id
                                                         spotifyClientId = id
-                                                        spotifyClient.launchLogin(id)
+                                                        spotifyClient.requestPhoneLogin(id, onSpotifyStatusChange)
                                                     }
                                                 }
                                                 .show()
@@ -283,6 +284,14 @@ fun WristifyWatchApp(
                                     secondaryLabel = { Text("Uses wristify://callback", maxLines = 1) },
                                     colors = ChipDefaults.primaryChipColors(),
                                     modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            item {
+                                Text(
+                                    text = spotifyStatus,
+                                    fontSize = 10.sp,
+                                    color = TextSecondary,
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         } else {
