@@ -1,10 +1,10 @@
 package com.wristify.wear.spotify
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.util.Base64
 import com.wristify.wear.model.SpotifyPlaylist
-import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.FormBody
@@ -25,7 +25,6 @@ class SpotifyConnectClient(private val context: Context) {
     companion object {
         const val REDIRECT_URI = "wristify://callback"
         private const val PREFS = "wristify_spotify_prefs"
-        const val LOGIN_PATH = "/wristify/spotify/login"
         private const val SCOPES =
             "user-read-playback-state user-modify-playback-state playlist-read-private user-library-read"
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
@@ -57,7 +56,7 @@ class SpotifyConnectClient(private val context: Context) {
     val isConnected: Boolean
         get() = accessToken.isNotBlank()
 
-    fun requestPhoneLogin(newClientId: String, onStatus: (String) -> Unit) {
+    fun launchLogin(newClientId: String, onStatus: (String) -> Unit) {
         clientId = newClientId
         val verifier = generateVerifier()
         codeVerifier = verifier
@@ -75,21 +74,15 @@ class SpotifyConnectClient(private val context: Context) {
             .appendQueryParameter("code_challenge", challenge)
             .build()
 
-        Wearable.getNodeClient(context)
-            .connectedNodes
-            .addOnSuccessListener { nodes ->
-                val phone = nodes.firstOrNull { it.isNearby }
-                    ?: nodes.firstOrNull()
-                if (phone == null) {
-                    onStatus("No connected phone found; check the watch connection")
-                    return@addOnSuccessListener
-                }
-                Wearable.getMessageClient(context)
-                    .sendMessage(phone.id, LOGIN_PATH, uri.toString().toByteArray(Charsets.UTF_8))
-                    .addOnSuccessListener { onStatus("Continue Spotify sign-in on your phone") }
-                    .addOnFailureListener { onStatus("Couldn't contact your phone; check its connection") }
-            }
-            .addOnFailureListener { onStatus("Couldn't find Wristify Companion on your phone") }
+        try {
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW, uri)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+            onStatus("Opening Spotify sign-in")
+        } catch (_: android.content.ActivityNotFoundException) {
+            onStatus("No web browser is available on this watch")
+        }
     }
 
     suspend fun handleAuthCode(code: String, returnedState: String): Boolean = withContext(Dispatchers.IO) {

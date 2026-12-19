@@ -257,7 +257,7 @@ fun WristifyWatchApp(
                                 Chip(
                                     onClick = {
                                         if (spotifyClientId.isNotBlank()) {
-                                            spotifyClient.requestPhoneLogin(spotifyClientId, onSpotifyStatusChange)
+                                            spotifyClient.launchLogin(spotifyClientId, onSpotifyStatusChange)
                                         } else {
                                             val input = EditText(context).apply {
                                                 hint = "Spotify Client ID"
@@ -274,7 +274,7 @@ fun WristifyWatchApp(
                                                     if (id.isNotEmpty()) {
                                                         spotifyClient.clientId = id
                                                         spotifyClientId = id
-                                                        spotifyClient.requestPhoneLogin(id, onSpotifyStatusChange)
+                                                        spotifyClient.launchLogin(id, onSpotifyStatusChange)
                                                     }
                                                 }
                                                 .show()

@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "WristifyWearOS"
-include(":app", ":phone")
+include(":app")
