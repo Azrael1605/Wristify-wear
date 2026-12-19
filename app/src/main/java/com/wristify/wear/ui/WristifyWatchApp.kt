@@ -1,6 +1,7 @@
 package com.wristify.wear.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -353,9 +354,11 @@ private fun NavDots(current: WatchScreen, onSelect: (WatchScreen) -> Unit) {
             .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
         WatchScreen.values().forEach { s ->
-            IconButton(
-                onClick = { onSelect(s) },
-                modifier = Modifier.size(22.dp)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(22.dp)
+                    .clickable { onSelect(s) }
             ) {
                 Icon(
                     imageVector = when (s) {
