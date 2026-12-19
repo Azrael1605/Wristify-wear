@@ -261,7 +261,7 @@ fun WristifyWatchApp(
                                             val input = EditText(context).apply {
                                                 hint = "Spotify Client ID"
                                                 inputType = InputType.TYPE_CLASS_TEXT
-                                                singleLine = true
+                                                setSingleLine(true)
                                             }
                                             AlertDialog.Builder(context)
                                                 .setTitle("Set Spotify Client ID")
