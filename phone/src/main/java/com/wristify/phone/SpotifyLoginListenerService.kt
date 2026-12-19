@@ -14,6 +14,7 @@ import com.google.android.gms.wearable.WearableListenerService
 class SpotifyLoginListenerService : WearableListenerService() {
     override fun onMessageReceived(messageEvent: MessageEvent) {
         if (messageEvent.path != LOGIN_PATH) return
+        if (CompanionState.activityVisible) return
 
         val uri = Uri.parse(String(messageEvent.data, Charsets.UTF_8))
         if (uri.scheme != "https" || uri.host != "accounts.spotify.com" ||

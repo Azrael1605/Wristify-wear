@@ -1,16 +1,21 @@
 package com.wristify.phone
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import com.google.android.gms.wearable.MessageEvent
+import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.Wearable
 import org.json.JSONObject
 
-class PhoneAuthActivity : ComponentActivity() {
+class PhoneAuthActivity : ComponentActivity(), MessageClient.OnMessageReceivedListener {
+    private lateinit var statusText: TextView
+
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
@@ -32,15 +37,42 @@ class PhoneAuthActivity : ComponentActivity() {
         handleCallback(intent)
     }
 
+    override fun onStart() {
+        super.onStart()
+        CompanionState.activityVisible = true
+        Wearable.getMessageClient(this).addListener(this)
+    }
+
+    override fun onStop() {
+        CompanionState.activityVisible = false
+        Wearable.getMessageClient(this).removeListener(this)
+        super.onStop()
+    }
+
+    override fun onMessageReceived(messageEvent: MessageEvent) {
+        if (messageEvent.path != LOGIN_PATH) return
+
+        val uri = Uri.parse(String(messageEvent.data, Charsets.UTF_8))
+        if (uri.scheme != "https" || uri.host != "accounts.spotify.com" ||
+            uri.path != "/authorize" ||
+            uri.getQueryParameter("response_type") != "code" ||
+            uri.getQueryParameter("redirect_uri") != "wristify://callback" ||
+            uri.getQueryParameter("code_challenge_method") != "S256" ||
+            uri.getQueryParameter("code_challenge").isNullOrBlank()
+        ) return
+
+        statusText.text = "Opening Spotify sign-in..."
+        startActivity(Intent(Intent.ACTION_VIEW, uri))
+    }
+
     private fun showMessage(message: String) {
-        setContentView(
-            TextView(this).apply {
-                text = message
-                textSize = 18f
-                gravity = Gravity.CENTER
-                setPadding(32, 32, 32, 32)
-            }
-        )
+        statusText = TextView(this).apply {
+            text = message
+            textSize = 18f
+            gravity = Gravity.CENTER
+            setPadding(32, 32, 32, 32)
+        }
+        setContentView(statusText)
     }
 
     private fun handleCallback(intent: Intent?) {
@@ -88,6 +120,7 @@ class PhoneAuthActivity : ComponentActivity() {
     }
 
     private companion object {
+        const val LOGIN_PATH = "/wristify/spotify/login"
         const val AUTH_PATH = "/wristify/spotify/auth"
     }
 }
